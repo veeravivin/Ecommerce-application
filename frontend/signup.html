@@ -1,0 +1,360 @@
+<!-- frontend/signup.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sign Up</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    body {
+      background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%);
+      min-height: 100vh;
+    }
+    .card {
+      border: none;
+      border-radius: 18px;
+      box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.2);
+      background: rgba(255,255,255,0.95);
+    }
+    .form-label {
+      font-weight: 500;
+      color: #0ea5e9;
+    }
+    .form-control:focus {
+      border-color: #0ea5e9;
+      box-shadow: 0 0 0 0.2rem rgba(14,165,233,.15);
+    }
+    .toggle-password {
+      cursor: pointer;
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #0ea5e9;
+      font-size: 1.2rem;
+      opacity: 0.7;
+    }
+    .toggle-password:hover {
+      opacity: 1;
+    }
+    .btn-primary {
+      background: linear-gradient(90deg, #0ea5e9 0%, #06b6d4 100%);
+      border: none;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+    .btn-primary:hover {
+      background: linear-gradient(90deg, #06b6d4 0%, #0ea5e9 100%);
+    }
+    .password-requirements {
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-top: 0.5rem;
+      font-size: 0.85rem;
+    }
+    .requirement {
+      display: flex;
+      align-items: center;
+      margin-bottom: 0.25rem;
+    }
+    .requirement-icon {
+      margin-right: 0.5rem;
+      font-size: 1rem;
+    }
+    .requirement.valid {
+      color: #10b981;
+    }
+    .requirement.invalid {
+      color: #ef4444;
+    }
+    .requirement.pending {
+      color: #6b7280;
+    }
+    .email-status {
+      margin-top: 0.25rem;
+      font-size: 0.85rem;
+    }
+    .email-status.available {
+      color: #10b981;
+    }
+    .email-status.taken {
+      color: #ef4444;
+    }
+    .email-status.checking {
+      color: #f59e0b;
+    }
+  </style>
+</head>
+<body>
+  <div class="container d-flex align-items-center justify-content-center min-vh-100">
+    <div class="col-md-6 col-lg-5">
+      <div class="card p-4 shadow-lg">
+        <h2 class="text-center mb-4" style="color:#0ea5e9; font-weight:700;">Create Account</h2>
+        <form id="signupForm">
+          <div class="mb-3">
+            <label for="first_name" class="form-label">First Name</label>
+            <input type="text" id="first_name" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label for="last_name" class="form-label">Last Name</label>
+            <input type="text" id="last_name" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label for="email" class="form-label">Email</label>
+            <input type="email" id="email" class="form-control" required>
+            <div id="emailStatus" class="email-status"></div>
+          </div>
+          <div class="mb-3">
+            <label for="dob" class="form-label">Date of Birth</label>
+            <input type="date" id="dob" class="form-control" required>
+          </div>
+          <div class="mb-3 position-relative">
+            <label for="password" class="form-label">Password</label>
+            <input type="password" id="password" class="form-control" required minlength="8" maxlength="15">
+            <span class="toggle-password" onclick="togglePassword('password', this)">&#128065;</span>
+            <div class="password-requirements">
+              <div class="requirement" id="length-req">
+                <span class="requirement-icon">⭕</span>
+                <span>8-15 characters</span>
+              </div>
+              <div class="requirement" id="uppercase-req">
+                <span class="requirement-icon">⭕</span>
+                <span>One uppercase letter</span>
+              </div>
+              <div class="requirement" id="lowercase-req">
+                <span class="requirement-icon">⭕</span>
+                <span>One lowercase letter</span>
+              </div>
+              <div class="requirement" id="digit-req">
+                <span class="requirement-icon">⭕</span>
+                <span>One digit</span>
+              </div>
+              <div class="requirement" id="special-req">
+                <span class="requirement-icon">⭕</span>
+                <span>One special character (!@#$%^&*)</span>
+              </div>
+            </div>
+          </div>
+          <div class="mb-3 position-relative">
+            <label for="confirm_password" class="form-label">Confirm Password</label>
+            <input type="password" id="confirm_password" class="form-control" required>
+            <span class="toggle-password" onclick="togglePassword('confirm_password', this)">&#128065;</span>
+          </div>
+          <button type="submit" class="btn btn-primary w-100 py-2 mt-2" id="submitBtn" disabled>Sign Up</button>
+          <p class="text-danger mt-2 text-center" id="errorMsg"></p>
+        </form>
+        <div class="text-center mt-3">
+          <span>Already have an account?</span> <a href="signin.html" style="color:#0ea5e9; font-weight:500;">Sign In</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="js/auth.js"></script>
+  <script>
+    let emailCheckTimeout;
+    let isEmailAvailable = false;
+    let isPasswordValid = false;
+    let isPasswordMatch = false;
+
+    function togglePassword(fieldId, el) {
+      const input = document.getElementById(fieldId);
+      if (input.type === "password") {
+        input.type = "text";
+        el.innerHTML = "&#128064;"; // open eye
+      } else {
+        input.type = "password";
+        el.innerHTML = "&#128065;"; // closed eye
+      }
+    }
+
+    // Password validation function
+    function validatePassword(password) {
+      const requirements = {
+        length: password.length >= 8 && password.length <= 15,
+        uppercase: /[A-Z]/.test(password),
+        lowercase: /[a-z]/.test(password),
+        digit: /[0-9]/.test(password),
+        special: /[!@#$%^&*]/.test(password)
+      };
+
+      // Update requirement indicators
+      updateRequirement('length-req', requirements.length);
+      updateRequirement('uppercase-req', requirements.uppercase);
+      updateRequirement('lowercase-req', requirements.lowercase);
+      updateRequirement('digit-req', requirements.digit);
+      updateRequirement('special-req', requirements.special);
+
+      // Check if all requirements are met
+      isPasswordValid = Object.values(requirements).every(req => req);
+      updateSubmitButton();
+    }
+
+    function updateRequirement(elementId, isValid) {
+      const element = document.getElementById(elementId);
+      const icon = element.querySelector('.requirement-icon');
+      
+      if (isValid) {
+        element.className = 'requirement valid';
+        icon.textContent = '✅';
+      } else {
+        element.className = 'requirement invalid';
+        icon.textContent = '❌';
+      }
+    }
+
+    // Email validation function
+    async function checkEmailAvailability(email) {
+      const emailStatus = document.getElementById('emailStatus');
+      
+      if (!email) {
+        emailStatus.textContent = '';
+        emailStatus.className = 'email-status';
+        isEmailAvailable = false;
+        updateSubmitButton();
+        return;
+      }
+
+      // Check email format first
+      if (!isValidEmail(email)) {
+        emailStatus.textContent = '❌ Please enter a valid email address';
+        emailStatus.className = 'email-status taken';
+        isEmailAvailable = false;
+        updateSubmitButton();
+        return;
+      }
+
+      emailStatus.textContent = 'Checking email availability...';
+      emailStatus.className = 'email-status checking';
+
+      try {
+        const response = await fetch(`http://localhost:3000/api/auth/check-email?email=${encodeURIComponent(email)}`);
+        const data = await response.json();
+
+        if (response.ok) {
+          if (data.available) {
+            emailStatus.textContent = '✅ Email is available';
+            emailStatus.className = 'email-status available';
+            isEmailAvailable = true;
+          } else {
+            emailStatus.textContent = '❌ Email is already registered';
+            emailStatus.className = 'email-status taken';
+            isEmailAvailable = false;
+          }
+        } else {
+          emailStatus.textContent = '❌ Error checking email';
+          emailStatus.className = 'email-status taken';
+          isEmailAvailable = false;
+        }
+      } catch (error) {
+        emailStatus.textContent = '❌ Error checking email';
+        emailStatus.className = 'email-status taken';
+        isEmailAvailable = false;
+      }
+
+      updateSubmitButton();
+    }
+
+    function isValidEmail(email) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      return emailRegex.test(email);
+    }
+
+    // Check password match
+    function checkPasswordMatch() {
+      const password = document.getElementById('password').value;
+      const confirmPassword = document.getElementById('confirm_password').value;
+      
+      if (confirmPassword === '') {
+        isPasswordMatch = false;
+      } else if (password === confirmPassword) {
+        isPasswordMatch = true;
+        document.getElementById('confirm_password').style.borderColor = '#10b981';
+      } else {
+        isPasswordMatch = false;
+        document.getElementById('confirm_password').style.borderColor = '#ef4444';
+      }
+      
+      updateSubmitButton();
+    }
+
+    function updateSubmitButton() {
+      const submitBtn = document.getElementById('submitBtn');
+      if (isEmailAvailable && isPasswordValid && isPasswordMatch) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Sign Up';
+      } else {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Please complete all requirements';
+      }
+    }
+
+    // Event listeners
+    document.getElementById('email').addEventListener('input', function(e) {
+      clearTimeout(emailCheckTimeout);
+      emailCheckTimeout = setTimeout(() => {
+        checkEmailAvailability(e.target.value);
+      }, 500); // Debounce for 500ms
+    });
+
+    document.getElementById('password').addEventListener('input', function(e) {
+      validatePassword(e.target.value);
+      checkPasswordMatch();
+    });
+
+    document.getElementById('confirm_password').addEventListener('input', function() {
+      checkPasswordMatch();
+    });
+
+    document.getElementById("signupForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      const errorMsg = document.getElementById("errorMsg");
+      errorMsg.innerText = "";
+
+      const password = document.getElementById("password").value;
+      const confirmPassword = document.getElementById("confirm_password").value;
+      
+      if (!isPasswordValid) {
+        errorMsg.innerText = "Password does not meet all requirements.";
+        return;
+      }
+      
+      if (!isEmailAvailable) {
+        errorMsg.innerText = "Email is not available.";
+        return;
+      }
+      
+      if (password !== confirmPassword) {
+        errorMsg.innerText = "Passwords do not match.";
+        return;
+      }
+
+      const userData = {
+        first_name: document.getElementById("first_name").value,
+        last_name: document.getElementById("last_name").value,
+        email: document.getElementById("email").value,
+        dob: document.getElementById("dob").value,
+        password: password
+      };
+
+      try {
+        const res = await fetch("http://localhost:3000/api/auth/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(userData)
+        });
+        const data = await res.json();
+        if (res.ok) {
+          alert("Signup successful! Please sign in.");
+          window.location.href = "signin.html";
+        } else {
+          errorMsg.innerText = data.error || data.message || "Something went wrong.";
+        }
+      } catch (err) {
+        errorMsg.innerText = "Server error.";
+      }
+    });
+  </script>
+</body>
+</html>
